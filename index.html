@@ -683,12 +683,12 @@ const TABLE=[
  [716,764,622,[[FLUTE,.92]]],[998,1046,622,[[FLUTE,.92]]]];
 let party=0;
 /* волшебный шар: у каждого на своём устройстве свой вайб, подряд не повторяются */
-let vibe=null,seen=[];try{seen=JSON.parse(localStorage.getItem('bf-vibes'))||[]}catch(e){}
+let vibe=null,seen=[];try{seen=JSON.parse(localStorage.getItem('bf-vibes-2'))||[]}catch(e){}
 /* случайный из тех, что ещё не выпадали на этом устройстве; когда кончатся, новый круг без последних восьми */
 function lucky(){
   seen=seen.filter(i=>i<MEMES.length);let left=MEMES.map((_,i)=>i).filter(i=>!seen.includes(i));
   if(!left.length){seen=seen.slice(-Math.min(8,MEMES.length-1));left=MEMES.map((_,i)=>i).filter(i=>!seen.includes(i))}
-  const r=new Uint32Array(1);crypto.getRandomValues(r);const i=left[r[0]%left.length];seen.push(i);try{localStorage.setItem('bf-vibes',JSON.stringify(seen))}catch(e){}return i;
+  const r=new Uint32Array(1);crypto.getRandomValues(r);const i=left[r[0]%left.length];seen.push(i);try{localStorage.setItem('bf-vibes-2',JSON.stringify(seen))}catch(e){}return i;
 }
 function orb(x,X,Y,q,t,glow,inside){ /* X, Y: середина низа подставки, q: радиус шара */
   const cy=Y-q*1.26;x.save();x.lineJoin='round';
@@ -924,6 +924,15 @@ const start=d=>{fit();if(d&&d.step){step=d.step;extras=(d.extras||[]).map(e=>Arr
 start();
 dl={save({filename,data}){const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3e4)}};ui();
 }
+</script>
+<script>
+/* свои мемы: всё, что лежит в папке memes рядом с index.html, снеговик находит сам */
+addEventListener('DOMContentLoaded',async()=>{try{
+  const h=location.hostname;if(!h.endsWith('.github.io'))return;
+  const me=h.split('.')[0],first=location.pathname.split('/')[1],repo=first&&!/[.]html?$/.test(first)?first:h;
+  const list=await(await fetch(`https://api.github.com/repos/${me}/${repo}/contents/memes`)).json();
+  if(Array.isArray(list))for(const f of list)if(/[.](jpe?g|png|gif|webp)$/i.test(f.name))MEMES.push({img:'memes/'+encodeURIComponent(f.name),alt:f.name.replace(/[.][^.]+$/,'')});
+}catch(e){}});
 </script>
 </body>
 </html>
