@@ -227,14 +227,13 @@ button{cursor:pointer}
 <section id="magic" role="dialog" aria-label="Внутри волшебного шара"><i id="rays"></i><svg id="land" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><canvas id="flurry"></canvas>
 <button id="sm" aria-label="Тыкнуть снеговика"><svg viewBox="0 0 900 1020" id="man" aria-hidden="true"></svg><span id="yo" aria-live="polite"></span></button>
 <canvas id="spell"></canvas><i id="flash"></i>
-<div id="vibe"><h2>Твой вайб в 2027</h2><div id="meme"></div><div class="bt"><button id="replay" hidden>Озвучить ещё раз</button><button id="keep" hidden>Сохранить мем</button><button id="put">Вернуться к столу</button></div><p id="tip"></p></div><button id="out">Выйти из шара</button></section>
+<div id="vibe"><h2>Твой вайб в 2027</h2><div id="meme"></div><div class="bt"><button id="keep" hidden>Сохранить мем</button><button id="put">Вернуться к столу</button></div><p id="tip"></p></div><button id="out">Выйти из шара</button></section>
 <dialog id="spot" aria-label="Строка чека крупно"><article id="big"></article>
 <nav><button id="prev">Назад</button><button id="close">Закрыть</button><button id="next">Дальше</button></nav></dialog>
 
 <script src="matter.min.js"></script>
 <script src="faces.js"></script>
 <script src="memes.js" defer></script>
-<script src="voices.js" defer></script>
 <script>
 {
 const DONE=[
@@ -769,12 +768,12 @@ function pose(t){
   const n=Math.min(6,Math.max(1,Math.round((t-lastPose)/16.7)));lastPose=t;
   for(let q=0;q<n;q++)for(const k in cur){vel[k]=(vel[k]+(aim[k]-cur[k])*.085)*.74;cur[k]+=vel[k]}
   if(calm.matches)Object.assign(cur,aim);
-  const c=cur,m=Math.min(1,Math.max(0,c.cast)),L=calm.matches?0:Math.max(0,c.laugh),jit=calm.matches?0:1,say=level(),h=Math.abs(Math.sin(t/88))*L+say*.55,sh=Math.sin(t/29)*(1.4+3*L)*jit,set=(id,v)=>E(id).setAttribute('transform',v);
+  const c=cur,m=Math.min(1,Math.max(0,c.cast)),L=calm.matches?0:Math.max(0,c.laugh),jit=calm.matches?0:1,h=Math.abs(Math.sin(t/88))*L,sh=Math.sin(t/29)*(1.4+3*L)*jit,set=(id,v)=>E(id).setAttribute('transform',v);
   set('s-all',`translate(${sh} 0)`);
   set('s-low',`translate(430 960) scale(${1+.018*h+c.squash*.08} ${1-.022*h-c.squash*.1}) translate(-430 -960)`);
   const by=-9*h+c.squash*26;set('s-mid',`translate(0 ${by}) translate(430 600) scale(${1+.03*h+c.squash*.06} ${1-.03*h}) translate(-430 -600)`);
   const hr=Math.sin(t/176)*5*L+c.head+(c.wag>.5?Math.sin(t/95)*7:0),hy=by-14*h,H=`translate(0 ${hy}) rotate(${hr} 430 460)`;set('s-head',H);
-  set('s-mouth',`translate(432 398) scale(${1+.04*h} ${talk||say>.05?.34+1.25*say:.62+.62*h+(L<.4?.12:0)}) translate(-432 -398)`);set('s-nose',`rotate(${Math.sin(t/105)*6*L} 426 330)`);
+  set('s-mouth',`translate(432 398) scale(${1+.04*h} ${.62+.62*h+(L<.4?.12:0)}) translate(-432 -398)`);set('s-nose',`rotate(${Math.sin(t/105)*6*L} 426 330)`);
   set('s-eyes',`translate(${Math.sin(t/700)*9+(c.rx>760?10:0)} ${Math.cos(t/900)*4})`);set('s-lids',`translate(0 ${-7*h+(Math.sin(t/1300)>.985?18:0)-24*m})`);
   set('s-bucket',`${H} translate(${-46*c.lift} ${-128*c.lift-9*h}) translate(0 ${-Math.abs(Math.sin(t/52))*13*m}) rotate(${-26*c.lift+Math.sin(t/120)*3*L+Math.sin(t/24)*4.5*m} 300 236)`);E('s-hair').setAttribute('opacity',Math.min(1,c.lift*3));
   const lx=c.lx+sh*.5+Math.cos(t/150)*46*m,ly=c.ly+hy*.4+Math.sin(t/150)*52*m,rx=c.rx-Math.cos(t/150)*46*m,ry=c.ry+hy*.4+Math.sin(t/150)*52*m,wag=c.wag>.5?Math.sin(t/78)*20:0;
@@ -818,17 +817,6 @@ const giggle=(id,n=9)=>{for(let i=0;i<n;i++)setTimeout(()=>{if(id===world)heh(0,
 const rustle=()=>[0,70,150,210].forEach(q=>setTimeout(()=>hiss(5200,.09,.2),q));
 const yo=t=>{$('yo').classList.toggle('on',!!t);if(t)$('yo').textContent=t};
 const go2=o=>Object.assign(aim,o);
-/* снеговик зачитывает мем: рот открывается по громкости записи */
-let talk=null,mouth=0;
-function hush(){if(talk){try{talk.src.stop()}catch(e){}talk=null}}
-async function speak(v){
-  hush();const code=window.VOICES&&VOICES[v.alt];if(!code||!sound||!ac)return 0;const id=world;
-  try{const raw=Uint8Array.from(atob(code),c=>c.charCodeAt(0)),buf=await ac.decodeAudioData(raw.buffer);if(id!==world)return 0;
-    const src=ac.createBufferSource(),an=ac.createAnalyser(),g=ac.createGain();src.buffer=buf;an.fftSize=512;g.gain.value=.95;src.connect(an);an.connect(g).connect(ac.destination);src.start();
-    const me=talk={src,an,data:new Uint8Array(512)};src.onended=()=>{if(talk===me)talk=null};return buf.duration*1000}catch(e){return 0}
-}
-function level(){if(!talk)return mouth*=.7;talk.an.getByteTimeDomainData(talk.data);let q=0;for(const b of talk.data)q+=(b-128)**2;const a=Math.min(1,Math.sqrt(q/512)/128*4.2);return mouth+=(a-mouth)*(a>mouth?.6:.3)}
-$('replay').addEventListener('click',()=>{if(!busy2&&vibe){wake();speak(vibe)}});
 const CHANT=[['абра…','швабра…','оливье!'],['эники…','беники…','вареники!'],['снип…','снап…','дедлайн!'],['крибле…','крабле…','мандарин!']];let chant=Math.random()*4|0;
 async function fetchNote(first){ /* встретил, поколдовал, в ведре хлопнуло, вытащил записку и протянул */
   const id=world,M=$('magic');busy2=true;const w=async ms=>{await wait(calm.matches?ms/6:ms);return id===world};
@@ -856,18 +844,18 @@ async function fetchNote(first){ /* встретил, поколдовал, в �
     await paper.animate([{transform:`translate(${dx}px,${dy}px) scale(${k}) rotate(14deg)`},{transform:'translate(0,-14px) scale(1.03) rotate(-2deg)',offset:.8},{transform:'none'}],{duration:560,easing:'cubic-bezier(.3,.7,.3,1)'}).finished.catch(()=>{});if(id!==world)return;
     paper.style.clipPath='';rustle();await flap.animate([{transform:'rotateX(180deg)',filter:'brightness(.86)'},{transform:'rotateX(90deg)',filter:'brightness(.7)',offset:.5},{transform:'rotateX(0)',filter:'brightness(1)'}],{duration:480,easing:'ease-in-out'}).finished.catch(()=>{});if(id!==world)return;
     flap.animate([{opacity:1},{opacity:0}],{duration:160,fill:'forwards'})}else flap.remove();
-  tone(1046,.8,.13);tone(1318,.8,.11);tone(1568,1.2,.13);go2({laugh:0});$('replay').hidden=!(window.VOICES&&VOICES[v.alt]);if(!await w(380))return;const ms=await speak(v);if(id!==world)return;if(ms){await wait(ms+120);if(id!==world)return}go2({laugh:1});giggle(id,6);if(!await w(1100))return;go2({laugh:.25});
+  tone(1046,.8,.13);tone(1318,.8,.11);tone(1568,1.2,.13);go2({laugh:1});giggle(id,6);if(!await w(1100))return;go2({laugh:.25});
   $('tip').textContent='Хочешь ещё? Тыкни снеговика';busy2=false;pokes=0;
 }
 async function poke(){
-  if(busy2)return;hush();const id=world,w=async ms=>{await wait(ms);return id===world};busy2=true;go2({squash:1});tone(120,.16,.3);if(!await w(110))return;go2({squash:0});
+  if(busy2)return;const id=world,w=async ms=>{await wait(ms);return id===world};busy2=true;go2({squash:1});tone(120,.16,.3);if(!await w(110))return;go2({squash:0});
   if(++pokes%2===0)return fetchNote();
   yo(['не-не-не','а-та-та','обойдёшься'][Math.random()*3|0]);go2({rx:640,ry:330,rr:0,rs:1.25,wag:1,laugh:0});
   for(let i=0;i<3;i++)setTimeout(()=>{if(id===world){tone(233,.16,.16);tone(185,.2,.12)}},i*330);
   if(!await w(1500))return;yo('');go2({...POSE});if(!await w(260))return;$('tip').textContent='Тыкни ещё разок, он сдастся';busy2=false;
 }
 function enter(e){
-  hush();const M=$('magic'),id=++world,f=$('party').getBoundingClientRect(),{s:q,ox,oy}=place(f.width,f.height),X=ox+880*q,Y=oy+757*q;
+  const M=$('magic'),id=++world,f=$('party').getBoundingClientRect(),{s:q,ox,oy}=place(f.width,f.height),X=ox+880*q,Y=oy+757*q;
   Object.assign(cur,POSE);aim={...POSE};for(const k in vel)vel[k]=0;E('s-paper').setAttribute('opacity',0);yo('');$('meme').innerHTML='';$('tip').textContent='';busy2=true;pokes=0;
   const tall=innerWidth<innerHeight;$('land').setAttribute('viewBox',tall?'250 330 1100 570':'0 0 1600 900');$('land').setAttribute('preserveAspectRatio',tall?'xMidYMax meet':'xMidYMax slice');
   M.classList.remove('told','cast');M.classList.add('show');puffs=[];$('keep').hidden=!dl;$('sm').focus({preventScroll:true});
@@ -876,7 +864,7 @@ function enter(e){
   lastPose=performance.now();const run=t=>{if(id!==world)return;pose(t);blow(t);requestAnimationFrame(run)};requestAnimationFrame(run);
   setTimeout(()=>{if(id===world)fetchNote(true)},calm.matches?0:750);
 }
-function leaveBall(){world++;hush();busy2=false;puffs=[];$('magic').classList.remove('show','told','cast');$('shake').focus({preventScroll:true})}
+function leaveBall(){world++;busy2=false;puffs=[];$('magic').classList.remove('show','told','cast');$('shake').focus({preventScroll:true})}
 /* мем на память */
 function card(){const c=document.createElement('canvas'),x=c.getContext('2d'),im=vibe.el,W=1200,k=Math.min(1040/im.naturalWidth,1300/im.naturalHeight),w=im.naturalWidth*k,h=im.naturalHeight*k;c.width=W;c.height=h+390;
   x.fillStyle='#0c3b3b';x.fillRect(0,0,W,c.height);x.textAlign='center';x.fillStyle='#f5ece3';x.font='900 92px Montserrat, Arial, sans-serif';x.fillText('Мой вайб в 2027',W/2,142);
@@ -896,7 +884,7 @@ function feast(){
     table(c.getContext('2d'),calm.matches?9e3:now-t0,w,h,calm.matches);if(!calm.matches)requestAnimationFrame(go);
   };requestAnimationFrame(go);
 }
-function clear(){party++;hush();world++;$('magic').classList.remove('show','told','cast');zoomed=-1;$('feast').classList.remove('show','over');if(step===3)$('extra').focus({preventScroll:true})}
+function clear(){party++;world++;$('magic').classList.remove('show','told','cast');zoomed=-1;$('feast').classList.remove('show','over');if(step===3)$('extra').focus({preventScroll:true})}
 
 /* картинка на память */
 function picture(){
